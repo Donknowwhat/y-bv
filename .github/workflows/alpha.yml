@@ -9,7 +9,7 @@ on:
 jobs:
   build-alpha:
     name: Build Alpha Apk
-    runs-on: macos-latest
+    runs-on: ubuntu-latest
     if: github.repository == 'Donknowwhat/y-bv'
 
     steps:
@@ -46,7 +46,7 @@ jobs:
 
       - name: Add jks file
         run: |
-          echo "${{ secrets.SIGNING_KEYSTORE_BASE64 }}" | base64 -D > key.jks
+          echo "${{ secrets.SIGNING_KEYSTORE_BASE64 }}" | base64 -d > key.jks
 
       - name: Create signing.properties
         run: |
