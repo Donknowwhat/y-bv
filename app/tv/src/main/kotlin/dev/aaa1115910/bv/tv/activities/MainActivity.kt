@@ -1,4 +1,4 @@
-package dev.aaa1115910.bv.activities
+package dev.aaa1115910.bv.tv.activities
 
 import android.content.Context
 import android.os.Bundle
