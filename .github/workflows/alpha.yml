@@ -26,7 +26,7 @@ jobs:
           java-version: '21'
           distribution: 'temurin'
 
-      - name: Setup Gradle to generate and submit dependency graphs
+      - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v3
         with:
           dependency-graph: generate-and-submit
@@ -46,16 +46,19 @@ jobs:
 
       - name: Add jks file
         run: |
-          echo "${{ secrets.SIGNING_KEYSTORE_BASE64 }}" | base64 -d > key.jks
+          echo "${{ secrets.SIGNING_KEYSTORE_BASE64 }}" | base64 -d > app/key.jks
+          ls -lh app/key.jks
 
       - name: Create signing.properties
         run: |
           cat > signing.properties <<EOF
-          storeFile=../key.jks
+          storeFile=key.jks
           storePassword=${{ secrets.SIGNING_STORE_PASSWORD }}
           keyAlias=${{ secrets.SIGNING_KEY_ALIAS }}
           keyPassword=${{ secrets.SIGNING_KEY_PASSWORD }}
           EOF
+          echo "=== signing.properties ==="
+          cat signing.properties
 
       - name: Build apk
         run: ./gradlew assembleDefaultAlpha assembleDefaultDebug
