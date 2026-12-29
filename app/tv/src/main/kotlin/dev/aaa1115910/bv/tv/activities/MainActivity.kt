@@ -1,24 +1,21 @@
-package dev.aaa1115910.bv.tv.activities
+package dev.aaa1115910.bv.activities
 
+import android.content.Context
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
-import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
-import dev.aaa1115910.bv.repository.UserRepository
+import androidx.compose.runtime.*
+import androidx.compose.ui.platform.LocalContext
+import dev.aaa1115910.bv.R
+import dev.aaa1115910.bv.tv.BVApplication
 import dev.aaa1115910.bv.tv.screens.MainScreen
 import dev.aaa1115910.bv.tv.screens.RegionBlockScreen
 import dev.aaa1115910.bv.tv.screens.user.lock.UnlockUserScreen
-import dev.aaa1115910.bv.ui.theme.BVTheme
+import dev.aaa1115910.bv.tv.ui.theme.BVTheme
 import dev.aaa1115910.bv.util.NetworkUtil
 import io.github.oshai.kotlinlogging.KotlinLogging
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.koin.android.ext.android.inject
 
@@ -28,13 +25,14 @@ class MainActivity : ComponentActivity() {
     private val logger = KotlinLogging.logger {}
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        var keepSplashScreen = true
-        installSplashScreen().apply {
-            setKeepOnScreenCondition { keepSplashScreen }
-        }
         super.onCreate(savedInstanceState)
 
         setContent {
+            val context = LocalContext.current
+            val prefs = remember {
+                context.getSharedPreferences("bv_region_prefs", Context.MODE_PRIVATE)
+            }
+
             val scope = rememberCoroutineScope()
             var isCheckingNetwork by remember { mutableStateOf(true) }
             var isCheckingUserLock by remember { mutableStateOf(true) }
@@ -44,41 +42,59 @@ class MainActivity : ComponentActivity() {
             var isMainlandChina by remember { mutableStateOf(false) }
             var userLockLocked by remember { mutableStateOf(false) }
 
+            // 本地标记：是否已经豁免过地区限制
+            var hasBypassed by remember {
+                mutableStateOf(prefs.getBoolean("region_bypassed", false))
+            }
+
+            // 检查用户锁
             LaunchedEffect(Unit) {
-                val user = userRepository.findUserByUid(userRepository.uid)
-                userLockLocked = user?.lock?.isNotBlank() ?: false
-                logger.info { "default user: ${user?.username}" }
+                val uid = userRepository.uid
+                userLockLocked = userRepository.findUserByUid(uid)?.lock ?: false
+                logger.info("默认用户：${userRepository.username}")
                 isCheckingUserLock = false
             }
 
+            // 检测是否在中国大陆
             LaunchedEffect(Unit) {
                 scope.launch(Dispatchers.Default) {
-                    isMainlandChina = false
+                    isMainlandChina = NetworkUtil.isMainlandChina()
                     isCheckingNetwork = false
-                    keepSplashScreen = false
+                }
+            }
+
+            // 如果在大陆且未豁免，30秒后自动豁免并进入主界面
+            LaunchedEffect(isMainlandChina, hasBypassed) {
+                if (isMainlandChina && !hasBypassed) {
+                    delay(30_000L)
+                    prefs.edit().putBoolean("region_bypassed", true).apply()
+                    hasBypassed = true
+                    isMainlandChina = false
                 }
             }
 
             BVTheme {
-                if (isChecking) {
-                    //避免在检查网络的期间加载屏幕内容，导致检查完毕后显示屏幕内容时出现初始焦点未成功设置的问题
-                } else if (isMainlandChina) {
-                    RegionBlockScreen()
-                } else {
-                    //HomeScreen()
-                    if (!userLockLocked) {
-                        MainScreen()
-                    } else {
-                        UnlockUserScreen(
-                            onUnlockSuccess = { user ->
-                                logger.info { "unlock user lock for user ${user.uid}" }
-                                userLockLocked = false
-                            }
-                        )
+                when {
+                    isChecking -> {
+                        // 检查中，可保持空白或原有启动页
+                    }
+                    isMainlandChina && !hasBypassed -> {
+                        RegionBlockScreen()
+                    }
+                    else -> {
+                        if (!userLockLocked) {
+                            MainScreen()
+                        } else {
+                            UnlockUserScreen(
+                                onUnlockSuccess = { user ->
+                                    logger.info("为用户解锁用户锁${user.uid}")
+                                    userLockLocked = false
+                                }
+                            )
+                        }
                     }
                 }
             }
         }
     }
 }
-
