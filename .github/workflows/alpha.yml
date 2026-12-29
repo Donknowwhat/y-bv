@@ -46,16 +46,16 @@ jobs:
 
       - name: Add jks file
         run: |
-          echo "${{ secrets.SIGNING_KEYSTORE_BASE64 }}" | base64 -d > app/key.jks
-          ls -lh app/key.jks
+          echo "${{ secrets.SIGNING_KEYSTORE_BASE64 }}" | base64 -d > key.jks
+          ls -lh key.jks
 
       - name: Create signing.properties
         run: |
           cat > signing.properties <<EOF
-          storeFile=key.jks
-          storePassword=${{ secrets.SIGNING_STORE_PASSWORD }}
-          keyAlias=${{ secrets.SIGNING_KEY_ALIAS }}
-          keyPassword=${{ secrets.SIGNING_KEY_PASSWORD }}
+          keystore.path=key.jks
+          keystore.pwd=${{ secrets.SIGNING_STORE_PASSWORD }}
+          keystore.alias=${{ secrets.SIGNING_KEY_ALIAS }}
+          keystore.alias_pwd=${{ secrets.SIGNING_KEY_PASSWORD }}
           EOF
           echo "=== signing.properties ==="
           cat signing.properties
