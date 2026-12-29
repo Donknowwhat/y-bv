@@ -1,6 +1,6 @@
 package dev.aaa1115910.bv.util
 
-import dev.aaa1115910.bv.utils.BuildConfig
+import dev.aaa1115910.bv.BuildConfig
 import io.github.oshai.kotlinlogging.KLogger
 
 fun KLogger.fInfo(msg: () -> Any?) {
@@ -26,7 +26,7 @@ fun KLogger.fError(msg: () -> Any?) {
 }
 
 fun KLogger.fException(throwable: Throwable, msg: () -> Any?) {
-    warn { "$msg: ${throwable.stackTraceToString()}" }
+    warn { "msg: ${throwable.stackTraceToString()}" }
     firebaseLog("[Exception] ${msg.toStringSafe()}: ${throwable.localizedMessage}")
     FirebaseUtil.recordException(throwable)
 }
