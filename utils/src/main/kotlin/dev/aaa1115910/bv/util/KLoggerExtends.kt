@@ -1,6 +1,5 @@
 package dev.aaa1115910.bv.util
 
-import dev.aaa1115910.bv.BuildConfig
 import io.github.oshai.kotlinlogging.KLogger
 
 fun KLogger.fInfo(msg: () -> Any?) {
@@ -14,10 +13,8 @@ fun KLogger.fWarn(msg: () -> Any?) {
 }
 
 fun KLogger.fDebug(msg: () -> Any?) {
-    if (BuildConfig.DEBUG) {
-        info(msg)
-        firebaseLog("[Debug] ${msg.toStringSafe()}")
-    }
+    info(msg)
+    firebaseLog("[Debug] ${msg.toStringSafe()}")
 }
 
 fun KLogger.fError(msg: () -> Any?) {
